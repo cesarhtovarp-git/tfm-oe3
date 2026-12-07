@@ -1,0 +1,13 @@
+min_fdr,referencia,method,retardo_17_media,elegido,desviacion,resultado
+0.1,True,pca,14.375,False,False,metodo
+0.1,True,dpca,16.958333333333332,False,False,metodo
+0.1,True,kpca,11.25,True,False,metodo
+0.1,True,ae,12.958333333333334,False,False,metodo
+0.05,False,pca,14.375,False,False,metodo
+0.05,False,dpca,16.25,False,False,metodo
+0.05,False,kpca,11.25,True,False,metodo
+0.05,False,ae,12.958333333333334,False,False,metodo
+0.15,False,pca,18.208333333333332,False,False,metodo
+0.15,False,dpca,19.25,False,False,metodo
+0.15,False,kpca,11.25,True,False,metodo
+0.15,False,ae,12.958333333333334,False,False,metodo

@@ -1,0 +1,7 @@
+paso,siguen,salen,todos_salian,par,n,p,mejor,peor,contrastable,elimina
+far,pca;dpca;kpca;ae,ae,False,,,,,,,
+exceso_far_gemela,pca;dpca;kpca,pca,False,pca - dpca,12.0,0.000244140625,dpca,pca,True,True
+exceso_far_gemela,pca;dpca;kpca,pca,False,pca - kpca,12.0,0.026123046875,kpca,pca,True,False
+exceso_far_gemela,pca;dpca;kpca,pca,False,dpca - kpca,12.0,0.99755859375,dpca,kpca,True,False
+retardo,dpca;kpca,dpca,False,dpca - kpca,12.0,0.000244140625,kpca,dpca,True,True
+log10_inferencia_s,kpca,,False,,,,,,,

@@ -1,0 +1,50 @@
+margen_suelo,principal,verdict,m,declared_family,published_condition,n_min_refute,n_min_support,delta,alpha,explanation
+0.01,True,inconclusa,12,True,no evaluada,8,5,0.02,0.05,"Ninguna comparacion muestra ventaja relevante tras Holm sobre la familia de 12, pero no se cumple todo lo necesario para apoyar:
+- fallo 3, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+Condicion 'menor que la publicada' (parrafo 349): no evaluada. Este veredicto solo aplica la regla de no superioridad del parrafo 368 en 3, 9 y 15; esa condicion no entra en el veredicto y se reporta aparte, como informacion (filas del 2026-10-15 y del 2026-10-26 de docs/decisiones.md).
+Resultados de published_advantage_test que se pasaron (se muestran, no cambian el veredicto):
+- Diallo et al. (2025), exceso_far_gemela, AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional] (dentro del articulo): igual o mayor que la publicada (Hodges-Lehmann = 0.003047, publicada = 0.0008).
+- Diallo et al. (2025), exceso_far_gemela, AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional] (dentro del articulo): igual o mayor que la publicada (Hodges-Lehmann = 0.004609, publicada = 0.0012).
+- Diallo et al. (2025), exceso_far_gemela, AE (PyOD) [KDE umbral tradicional] frente a PCA (12 CP) [SPE umbral tradicional] (dentro del articulo): igual o mayor que la publicada (Hodges-Lehmann = 0.006641, publicada = 0.0024)."
+0.0,False,apoya,12,True,no evaluada,8,5,0.02,0.05,"Las 12 comparaciones apoyan la no superioridad (p <= 0.05 en cada una, sin correccion: interseccion-union), ninguna esta en el suelo de deteccion y ninguna muestra ventaja relevante tras Holm.
+Los 16 fallos de control se detectan.
+Condicion 'menor que la publicada' (parrafo 349): no evaluada. Este veredicto solo aplica la regla de no superioridad del parrafo 368 en 3, 9 y 15; esa condicion no entra en el veredicto y se reporta aparte, como informacion (filas del 2026-10-15 y del 2026-10-26 de docs/decisiones.md)."
+0.005,False,inconclusa,12,True,no evaluada,8,5,0.02,0.05,"Ninguna comparacion muestra ventaja relevante tras Holm sobre la familia de 12, pero no se cumple todo lo necesario para apoyar:
+- fallo 3, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+Condicion 'menor que la publicada' (parrafo 349): no evaluada. Este veredicto solo aplica la regla de no superioridad del parrafo 368 en 3, 9 y 15; esa condicion no entra en el veredicto y se reporta aparte, como informacion (filas del 2026-10-15 y del 2026-10-26 de docs/decisiones.md)."
+0.02,False,inconclusa,12,True,no evaluada,8,5,0.02,0.05,"Ninguna comparacion muestra ventaja relevante tras Holm sobre la familia de 12, pero no se cumple todo lo necesario para apoyar:
+- fallo 3, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 3, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 9, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, ae frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, ae frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, kpca frente a pca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+- fallo 15, kpca frente a dpca: apoya, pero esta en el suelo de deteccion (no se establece que ninguno de los dos detecte por encima de su FAR).
+Condicion 'menor que la publicada' (parrafo 349): no evaluada. Este veredicto solo aplica la regla de no superioridad del parrafo 368 en 3, 9 y 15; esa condicion no entra en el veredicto y se reporta aparte, como informacion (filas del 2026-10-15 y del 2026-10-26 de docs/decisiones.md)."
