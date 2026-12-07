@@ -1,0 +1,3 @@
+brazo,referencia,metrica,n,hl_estimate,ci_low,ci_high,p_value
+Conv-AE|umbral-en-muestra,Conv-AE (reservado),far,20,0.14060803475,0.10314875135000001,0.1769815418,1.9073486328125e-06
+Conv-AE|umbral-Lyu-p98.65,Conv-AE (reservado),far,20,0.165852334425,0.124864278,0.20629750269999997,1.9073486328125e-06
