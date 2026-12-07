@@ -1,0 +1,5 @@
+Brazo,Papel,FAR media,Diferencia de FAR (HL),IC 95 %,Resultado,Sin las simulaciones de Lyu
+Limpio (20 reservadas),Referencia,"0,0170",—,—,—,—
+En muestra (10 de entrenamiento),Confirmatorio (m = 1),"0,1351","0,1056","[0,0496; 0,1861]",efecto relevante,"0,1008 [0,0468; 0,1840]"
+"Umbral de Lyu (p98,65)",Descriptivo,"0,1598","0,1310","[0,0786; 0,2153]",efecto relevante,—
+Reservada (14 de las 20),Exploratorio,"0,0177","−0,0009","[−0,0026; 0,0052]",equivalente a cero,—

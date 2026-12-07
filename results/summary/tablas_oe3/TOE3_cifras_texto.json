@@ -1,0 +1,156 @@
+{
+  "generado": "2026-12-06T20:27:43",
+  "fuentes_sha256_16": {
+    "H1_modelos.csv": "53003edc747f3a7c",
+    "H2_factor1.csv": "d8381d31141416d8",
+    "H2_sensibilidad_lyu.csv": "7eb6003cd76882cd",
+    "H2_descriptiva.csv": "f22fdb215d65af61",
+    "H2_compromiso_deteccion.csv": "6b04c23b427e380b",
+    "H2_compromiso_pasos.csv": "2c26a21e5198564b",
+    "C_ae_h1_far_resumen.csv": "b6a5c698cf45db78",
+    "C_ae_h1_far_tramos.csv": "257cf3eb9fa3e108",
+    "C_ae_h1_comprobacion.csv": "dee69660dcfc80f5"
+  },
+  "cifras": {
+    "epocas_min_max": [
+      30,
+      60
+    ],
+    "mejor_epoca_min_max": [
+      20,
+      50
+    ],
+    "epocas_en_tope": 0,
+    "factor1_en_muestra": {
+      "hl": 0.105625,
+      "ci": [
+        0.049609,
+        0.186094
+      ],
+      "resultado": "efecto relevante",
+      "far_media": 0.13513
+    },
+    "factor1_lyu_p98_65": {
+      "hl": 0.131016,
+      "ci": [
+        0.078594,
+        0.215312
+      ],
+      "resultado": "efecto relevante",
+      "far_media": 0.159818
+    },
+    "factor1_reservada_14": {
+      "hl": -0.000859,
+      "ci": [
+        -0.002578,
+        0.005156
+      ],
+      "resultado": "equivalente a cero",
+      "far_media": 0.017734
+    },
+    "far_limpio": 0.017018,
+    "sensibilidad_lyu_en_muestra": {
+      "hl": 0.100755,
+      "ci": [
+        0.046797,
+        0.183984
+      ],
+      "resultado": "efecto relevante"
+    },
+    "fdr_control": {
+      "5": {
+        "ae": 0.994622,
+        "pca": 0.140482,
+        "dpca": 0.105651,
+        "kpca": 0.274857
+      },
+      "10": {
+        "ae": 0.91694,
+        "pca": 0.263516,
+        "dpca": 0.270156,
+        "kpca": 0.42194
+      },
+      "16": {
+        "ae": 0.940729,
+        "pca": 0.191341,
+        "dpca": 0.256289,
+        "kpca": 0.223398
+      },
+      "19": {
+        "ae": 0.963424,
+        "pca": 0.061523,
+        "dpca": 0.161628,
+        "kpca": 0.091263
+      },
+      "20": {
+        "ae": 0.943164,
+        "pca": 0.505846,
+        "dpca": 0.550247,
+        "kpca": 0.463164
+      }
+    },
+    "fdr_hipotesis_ae": {
+      "3": 0.020846,
+      "9": 0.023021,
+      "15": 0.025729
+    },
+    "fdr_far_igualada_17": {
+      "ae": 0.971441,
+      "pca": 0.72491,
+      "dpca": 0.757309,
+      "kpca": 0.747132
+    },
+    "retardo_17": {
+      "ae": 12.958333,
+      "pca": 14.375,
+      "dpca": 16.958333,
+      "kpca": 11.25
+    },
+    "inferencia_s": {
+      "ae": 0.000927,
+      "pca": 7.8e-05,
+      "dpca": 6.4e-05,
+      "kpca": 0.005129
+    },
+    "far_media": {
+      "ae": 0.017018,
+      "pca": 0.010365,
+      "dpca": 0.011042,
+      "kpca": 0.01207
+    },
+    "episodios_hora": {
+      "ae": 0.024479,
+      "pca": 0.001302,
+      "dpca": 0.002865,
+      "kpca": 0.01901
+    },
+    "compromiso_sale_en_far": "ae",
+    "compromiso_elegido": [
+      "kpca"
+    ],
+    "far_por_tramo_media": {
+      "161-400": 0.01658,
+      "401-700": 0.020139,
+      "701-960": 0.013822
+    },
+    "far_replica_min_max": [
+      0.000313,
+      0.03625
+    ],
+    "razon_cuantil_min_max": [
+      0.887994,
+      1.105691
+    ],
+    "razon_cuantil_media": 1.024744,
+    "mediana_calibracion_prueba": [
+      0.051355,
+      0.051981
+    ],
+    "superacion_calibracion_media": 0.010087,
+    "normales_far_cero": [
+      37,
+      96
+    ],
+    "fraccion_alarmas_10_peores": 0.611324
+  }
+}

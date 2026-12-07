@@ -1,0 +1,147 @@
+{
+  "csv": "TOE3_entrenamiento.csv",
+  "csv_sha256": "5635a8f831d6c55f7533efe3498d8c641647698195ad979f5ae86a2c3fcf8131",
+  "schema": "tfmfdd.provenance/1",
+  "created_utc": "2026-12-07T01:27:43+00:00",
+  "created_local": "2026-12-06T20:27:43-05:00",
+  "script": "oe3_tablas_e3_ae.py",
+  "argv": [],
+  "config": {
+    "titulo": "Entrenamiento del Conv-AE por replica: epocas y limites de los cuatro brazos"
+  },
+  "config_files": [
+    {
+      "path": "~/venvs/tfm/Lib/site-packages/tfmfdd/configs/baseline.yaml",
+      "source": "package",
+      "sha256": "1c46d5e2c19ab04dbd128310700b803a6041a83f0caf25d63b614d35de94b8ab"
+    }
+  ],
+  "ids": {},
+  "inputs": [
+    {
+      "name": "H1_modelos.csv",
+      "bytes": 37445,
+      "sha256": "53003edc747f3a7c49cbb1441c08d7e79ad5e654c8cc52a407fb5374c73da9c6"
+    },
+    {
+      "name": "H2_factor1.csv",
+      "bytes": 257723,
+      "sha256": "d8381d31141416d819c13bd9ffa95f72f5b670854c8228ecee0917c01a3bd8cf"
+    },
+    {
+      "name": "H2_sensibilidad_lyu.csv",
+      "bytes": 11088,
+      "sha256": "7eb6003cd76882cdf0f8518551e5d90b47083a16cac0df8ee7fe43526813c393"
+    },
+    {
+      "name": "H2_descriptiva.csv",
+      "bytes": 525957,
+      "sha256": "f22fdb215d65af616af5f755bda9eefb52148ac974a464b1665ad1a89719ac12"
+    },
+    {
+      "name": "H2_compromiso_deteccion.csv",
+      "bytes": 1729,
+      "sha256": "6b04c23b427e380b8574c5801144406a102df23bb865b3922b49392329465137"
+    },
+    {
+      "name": "H2_compromiso_pasos.csv",
+      "bytes": 513,
+      "sha256": "2c26a21e5198564b0a52ad5c87bce6d024470c4abbf54ef079d88384f344389a"
+    },
+    {
+      "name": "C_ae_h1_far_resumen.csv",
+      "bytes": 4098,
+      "sha256": "b6a5c698cf45db7821d3555e38fd0885e22397d57cf66c1436ab37736356ec6e"
+    },
+    {
+      "name": "C_ae_h1_far_tramos.csv",
+      "bytes": 5605,
+      "sha256": "257cf3eb9fa3e108cdd64c639f969a2a8c40ab5c843d31a1a2ccd7a90c279ab4"
+    },
+    {
+      "name": "C_ae_h1_comprobacion.csv",
+      "bytes": 2524,
+      "sha256": "dee69660dcfc80f519d40afc99c4256563b42f1e8d1cc21439f8dbf8f93a0968"
+    }
+  ],
+  "git": {
+    "available": true,
+    "repository": true,
+    "commit": "a9cb05a968180b2addf716e9b5d98a68a8c18ca1",
+    "tags": [],
+    "dirty": false,
+    "untracked": 5,
+    "status": [
+      "?? experiments/oe3_convae_efecto_umbral_161_960.py",
+      "?? experiments/oe3_convae_piloto.py",
+      "?? experiments/oe3_convae_piloto_v2.py",
+      "?? experiments/oe3_lstm_diagnostico.py",
+      "?? results/"
+    ]
+  },
+  "versions": {
+    "pyyaml_version": "6.0.3",
+    "pyarrow_version": "26.0.0",
+    "matplotlib_version": "3.11.2"
+  },
+  "machine": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "system": "Windows",
+    "machine": "AMD64",
+    "cpu_model": "Intel(R) Core(TM) i7-5600U CPU @ 2.60GHz",
+    "cpu_count_logical": 4,
+    "cpu_count_physical": 2,
+    "ram_total_bytes": 17062838272,
+    "python_version": "3.14.5",
+    "python_implementation": "CPython",
+    "numpy_version": "2.5.4",
+    "scipy_version": "1.18.1",
+    "pandas_version": "3.0.6",
+    "sklearn_version": "1.9.1",
+    "torch_version": "2.14.1+cpu",
+    "tfmfdd_version": "0.4.0",
+    "psutil_version": "7.2.2",
+    "threadpoolctl_version": "3.7.0",
+    "threadpools": [
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 4,
+        "version": "0.3.34.106.0"
+      },
+      {
+        "user_api": "openmp",
+        "internal_api": "openmp",
+        "num_threads": 4,
+        "version": null
+      },
+      {
+        "user_api": "blas",
+        "internal_api": "openblas",
+        "num_threads": 4,
+        "version": "0.3.31.dev"
+      }
+    ],
+    "blas_threads": "openblas=4;openmp=4;openblas=4",
+    "torch_loaded": false,
+    "torch_num_threads": null,
+    "torch_num_interop_threads": null,
+    "env_omp_num_threads": null,
+    "env_mkl_num_threads": null,
+    "env_openblas_num_threads": null,
+    "process_time_tick_s": 0.015625
+  },
+  "extra": {
+    "entradas_sha256_16": {
+      "H1_modelos.csv": "53003edc747f3a7c",
+      "H2_factor1.csv": "d8381d31141416d8",
+      "H2_sensibilidad_lyu.csv": "7eb6003cd76882cd",
+      "H2_descriptiva.csv": "f22fdb215d65af61",
+      "H2_compromiso_deteccion.csv": "6b04c23b427e380b",
+      "H2_compromiso_pasos.csv": "2c26a21e5198564b",
+      "C_ae_h1_far_resumen.csv": "b6a5c698cf45db78",
+      "C_ae_h1_far_tramos.csv": "257cf3eb9fa3e108",
+      "C_ae_h1_comprobacion.csv": "dee69660dcfc80f5"
+    }
+  }
+}
