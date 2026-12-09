@@ -25,6 +25,27 @@ Entrena la LSTM de Lyu et al. (2026) para diagnosticar las 21 clases de Rieth
     simulaciones con fallo (solo hay 20 muestras previas): DECLARARLO.
 - Paso de ventana en entrenamiento: 10 (brazo principal) o 1 (secundario), con
   --paso. Validacion y evaluacion, siempre con todas las ventanas.
+- Particion (factor 3, --particion): 'simulacion' (brazo limpio, por defecto)
+  o 'muestra' (brazo sucio). El sucio reparte al azar ventanas ya formadas, no
+  filas (fila del 2026-12-06, E):
+  * se forman todas las ventanas completas de las simulaciones de la replica
+    (entrenamiento, validacion y estimacion juntas), con la regla de puntuacion
+    de la evaluacion: en las simulaciones con fallo, las que terminan tras el
+    inicio; en las normales, desde la muestra 39;
+  * se reparten con tfmfdd.ablation.split_by_sample(block_length = 1, semilla
+    de la replica) con los mismos tamanos que tiene el brazo limpio sobre esas
+    mismas ventanas (las de sus simulaciones de entrenamiento, validacion y
+    estimacion);
+  * del entrenamiento y la validacion se quitan las ventanas que mezclan normal
+    y fallo (en las simulaciones con fallo, las que terminan en las muestras 39
+    a 58 de los ficheros de entrenamiento), igual que el brazo limpio, que las
+    forma tras descartar las muestras 1 a 20; la estimacion las conserva,
+    igual que la del limpio;
+  * en el entrenamiento se toma una de cada --paso ventanas dentro de cada
+    clase y simulacion, en orden temporal (como el paso del limpio);
+  * el escalador es el mismo del limpio (normales de las simulaciones de
+    entrenamiento), para que solo cambie la particion. La prueba independiente
+    no cambia.
 - Metricas: macro-F1 sin la normal (global, sin 3/9/15 y solo 3/9/15) con
   metrics.diagnosis_metrics; optimismo (estimacion menos prueba independiente);
   y la clase normal: su F1, la falsa alarma (normales predichas como un fallo)
@@ -52,6 +73,7 @@ Uso
     set TFM_RIETH_DIR=C:\\Users\\FTP\\datos_tfm\\tep_rieth
     python oe3_lstm_diagnostico.py --paso 10                 (prueba de desarrollo)
     python oe3_lstm_diagnostico.py --paso 10 --epocas-max 2  (ensayo rapido: solo comprueba que corre)
+    python oe3_lstm_diagnostico.py --paso 10 --particion muestra   (brazo sucio, desarrollo)
     python oe3_lstm_diagnostico.py --modo confirmatorio --replica 1 --semilla <s> ^
         --ids-prueba ids_prueba_diagnostico.csv --confirmo-lectura-confirmatoria
 
@@ -94,7 +116,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tfmfdd import data, metrics
+from tfmfdd import ablation, data, metrics
 from tfmfdd.preprocessing import Scaler
 
 # --------------------------------------------------------------- configuracion
@@ -174,9 +196,46 @@ class Ventanas:
     def __len__(self) -> int:
         return int(self.finales.size)
 
+    def subconjunto(self, mascara: np.ndarray) -> "Ventanas":
+        """Las mismas simulaciones escaladas, con solo las ventanas de la mascara."""
+        nuevo = object.__new__(Ventanas)
+        nuevo.X, nuevo._offsets = self.X, self._offsets
+        nuevo.finales = self.finales[mascara]
+        nuevo.y = self.y[mascara]
+        nuevo.info = self.info.loc[mascara].reset_index(drop=True)
+        return nuevo
+
     def lote(self, posiciones: np.ndarray) -> np.ndarray:
         """Ventanas (B, 39, 52) para esas posiciones de self.finales."""
         return self.X[self.finales[posiciones][:, None] + self._offsets]
+
+
+def reparto_por_muestra(df_train: pd.DataFrame, escalador: Scaler, ids: dict, semilla: int,
+                        paso: int) -> tuple[Ventanas, Ventanas, Ventanas, dict]:
+    """Brazo sucio del factor 3: ventanas ya formadas repartidas al azar (ver el modulo)."""
+    todas = Ventanas(df_train, escalador, "train", "evaluacion")
+    info = todas.info
+    run = info["simulationRun"].to_numpy()
+    tamanos = tuple(int(np.isin(run, ids[k]).sum()) for k in ("entrenamiento", "validacion", "estimacion"))
+    trayectoria = info[["faultNumber", "simulationRun"]].to_numpy()
+    rs = ablation.split_by_sample(trayectoria, tamanos, semilla, block_length=1)
+    # ventanas que mezclan normal y fallo: con fallo y empezando antes de la muestra 21
+    mezcla = (info["faultNumber"].to_numpy() != 0) & (info["sample"].to_numpy() < INICIO["train"] + VENTANA)
+    m_tr = rs.fit & ~mezcla
+    pos = np.flatnonzero(m_tr)
+    orden = np.lexsort((info["sample"].to_numpy()[pos], run[pos], info["faultNumber"].to_numpy()[pos]))
+    pos = pos[orden]
+    grupo = info.loc[pos, ["faultNumber", "simulationRun"]].to_numpy()
+    nuevo = np.r_[True, (grupo[1:] != grupo[:-1]).any(axis=1)]
+    rango = np.arange(pos.size) - np.maximum.accumulate(np.where(nuevo, np.arange(pos.size), 0))
+    elegidas = pos[rango % paso == 0]
+    m_tr = np.zeros(len(todas), dtype=bool)
+    m_tr[elegidas] = True
+    m_va = rs.cal & ~mezcla
+    resumen = {"block_length": 1, "tamanos_limpio": tamanos, "ventanas_formadas": len(todas),
+               "mezcla_quitadas": {"entrenamiento": int((rs.fit & mezcla).sum()),
+                                   "validacion": int((rs.cal & mezcla).sum())}}
+    return todas.subconjunto(m_tr), todas.subconjunto(m_va), todas.subconjunto(rs.eval), resumen
 
 
 # ------------------------------------------------------------------- modelo
@@ -404,6 +463,8 @@ def main(argv=None) -> None:
     p.add_argument("--modo", choices=["desarrollo", "confirmatorio"], default="desarrollo")
     p.add_argument("--paso", type=int, choices=[1, 10], default=10,
                    help="paso de ventana en entrenamiento: 10 principal, 1 secundario")
+    p.add_argument("--particion", choices=["simulacion", "muestra"], default="simulacion",
+                   help="factor 3: simulacion (limpio) o muestra (sucio: ventanas ya formadas al azar)")
     p.add_argument("--semilla", type=int, default=None,
                    help="semilla del reparto y del modelo; en confirmatorio, la de la replica (obligatoria)")
     p.add_argument("--replica", type=int, default=None, help="(confirmatorio) replica 1..8")
@@ -444,6 +505,8 @@ def main(argv=None) -> None:
         etiqueta = f"desarrollo_s{a.semilla}_paso{a.paso}"
         vistos = set(range(1, IDS_DESARROLLO + 1))
         assert all(set(ids[k].tolist()) <= vistos for k in ids), "desarrollo fuera de los ids 1..20"
+    if a.particion == "muestra":
+        etiqueta += "_muestra"
     if a.epocas_max != HP_LSTM["epocas_max"]:
         etiqueta += f"_ensayo{a.epocas_max}ep"
 
@@ -457,9 +520,13 @@ def main(argv=None) -> None:
     df_test = cargar("test", ids["prueba_indep"], a.datos)
     en = lambda df, k: df[df["simulationRun"].isin(ids[k])]  # noqa: E731
     escalador = ajustar_escalador(en(df_train, "entrenamiento"))
-    tr = Ventanas(en(df_train, "entrenamiento"), escalador, "train", "ajuste", paso=a.paso)
-    va = Ventanas(en(df_train, "validacion"), escalador, "train", "ajuste", paso=1)
-    es = Ventanas(en(df_train, "estimacion"), escalador, "train", "evaluacion")
+    reparto = None
+    if a.particion == "muestra":
+        tr, va, es, reparto = reparto_por_muestra(df_train, escalador, ids, a.semilla, a.paso)
+    else:
+        tr = Ventanas(en(df_train, "entrenamiento"), escalador, "train", "ajuste", paso=a.paso)
+        va = Ventanas(en(df_train, "validacion"), escalador, "train", "ajuste", paso=1)
+        es = Ventanas(en(df_train, "estimacion"), escalador, "train", "evaluacion")
     pi = Ventanas(df_test, escalador, "test", "evaluacion")
     t_datos = time.perf_counter() - t0
     print(f"  ventanas: entrenamiento {len(tr)}, validacion {len(va)}, estimacion {len(es)}, "
@@ -483,7 +550,8 @@ def main(argv=None) -> None:
            for m in ("macro_f1", "macro_f1_sin_3_9_15", "macro_f1_solo_3_9_15")}
     res = res.assign(**{k: v for k, v in opt.items()}, mejor_epoca=mejor_epoca,
                      epocas=len(historia), s_por_epoca_mediana=float(historia["s_epoca"].median()),
-                     s_ajuste_total=t_ajuste, paso=a.paso, semilla=a.semilla, hilos=a.hilos)
+                     s_ajuste_total=t_ajuste, paso=a.paso, particion=a.particion, semilla=a.semilla,
+                     hilos=a.hilos)
     inf = tiempo_inferencia_lote1(torch, modelo, pi)
 
     salida = Path(a.salida)
@@ -522,6 +590,7 @@ def main(argv=None) -> None:
                       "inferencia_lote1_por_muestra_mediana": inf},
         "mejor_epoca": mejor_epoca, "epocas": len(historia),
         "verificacion_fallo3": cfg_verif,
+        "particion": a.particion, "reparto_por_muestra": reparto,
         "versiones": {"python": sys.version.split()[0], "torch": torch.__version__,
                       "numpy": np.__version__, "pandas": pd.__version__,
                       "tfmfdd": getattr(tfmfdd, "__version__", "?")},
