@@ -1,0 +1,111 @@
+{
+  "script": "oe3_lstm_diagnostico.py",
+  "fecha": "2026-12-08T23:26:00",
+  "argumentos": {
+    "modo": "desarrollo",
+    "paso": 10,
+    "particion": "muestra",
+    "semilla": 42,
+    "replica": null,
+    "ids_prueba": null,
+    "confirmo_lectura_confirmatoria": false,
+    "datos": null,
+    "hilos": 1,
+    "epocas_max": 2,
+    "guardar_predicciones": false,
+    "verificar_fallo3": false,
+    "salida": "results\\raw"
+  },
+  "hp_lstm": {
+    "unidades": 32,
+    "capas": 3,
+    "dropout": 0.066,
+    "lr": 0.00196,
+    "lote": 32,
+    "epocas_max": 100,
+    "paciencia": 10
+  },
+  "ventana": 39,
+  "ids": {
+    "entrenamiento": [
+      1,
+      4,
+      6,
+      7,
+      8,
+      10,
+      11,
+      13,
+      15,
+      16,
+      17,
+      20
+    ],
+    "validacion": [
+      3,
+      5,
+      12,
+      19
+    ],
+    "estimacion": [
+      2,
+      9,
+      14,
+      18
+    ],
+    "prueba_indep": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "ventanas": {
+    "entrenamiento": 11353,
+    "validacion": 37225,
+    "estimacion": 38808,
+    "prueba_indep": 169220
+  },
+  "puntuacion": "solo ventanas completas: normales desde la muestra 39; con fallo, tras el inicio (en entrenamiento, desde la 39; en prueba, desde la 161)",
+  "tiempos_s": {
+    "carga": 6.516699899919331,
+    "ajuste": 19.403880099998787,
+    "inferencia_lote1_por_muestra_mediana": 0.0007212500204332173
+  },
+  "mejor_epoca": 2,
+  "epocas": 2,
+  "verificacion_fallo3": null,
+  "particion": "muestra",
+  "reparto_por_muestra": {
+    "block_length": 1,
+    "tamanos_limpio": [
+      116424,
+      38808,
+      38808
+    ],
+    "ventanas_formadas": 194040,
+    "mezcla_quitadas": {
+      "entrenamiento": 4810,
+      "validacion": 1583
+    }
+  },
+  "versiones": {
+    "python": "3.14.5",
+    "torch": "2.14.1+cpu",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "tfmfdd": "0.4.0"
+  },
+  "maquina": {
+    "plataforma": "Windows-10-10.0.19045-SP0",
+    "procesador": "Intel64 Family 6 Model 61 Stepping 4, GenuineIntel",
+    "hilos_torch": 1,
+    "cpus": 4
+  }
+}
