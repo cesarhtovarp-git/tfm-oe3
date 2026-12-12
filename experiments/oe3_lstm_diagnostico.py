@@ -28,19 +28,23 @@ Entrena la LSTM de Lyu et al. (2026) para diagnosticar las 21 clases de Rieth
 - Particion (factor 3, --particion): 'simulacion' (brazo limpio, por defecto)
   o 'muestra' (brazo sucio). El sucio reparte al azar ventanas ya formadas, no
   filas (fila del 2026-12-06, E):
-  * se forman todas las ventanas completas de las simulaciones de la replica
-    (entrenamiento, validacion y estimacion juntas), con la regla de puntuacion
-    de la evaluacion: en las simulaciones con fallo, las que terminan tras el
-    inicio; en las normales, desde la muestra 39;
+  * la validacion (parada temprana) es por simulacion en los dos brazos: las
+    mismas simulaciones de validacion y las mismas ventanas que el limpio
+    (acordado con Pablo el 12/12), para que la parada temprana no mire
+    ventanas vecinas de las de entrenamiento y solo cambie el factor;
+  * se forman todas las ventanas completas de las simulaciones de
+    entrenamiento y estimacion de la replica, juntas, con la regla de
+    puntuacion de la evaluacion: en las simulaciones con fallo, las que
+    terminan tras el inicio; en las normales, desde la muestra 39;
   * se reparten con tfmfdd.ablation.split_by_sample(block_length = 1, semilla
     de la replica) con los mismos tamanos que tiene el brazo limpio sobre esas
-    mismas ventanas (las de sus simulaciones de entrenamiento, validacion y
-    estimacion);
-  * del entrenamiento y la validacion se quitan las ventanas que mezclan normal
-    y fallo (en las simulaciones con fallo, las que terminan en las muestras 39
-    a 58 de los ficheros de entrenamiento), igual que el brazo limpio, que las
-    forma tras descartar las muestras 1 a 20; la estimacion las conserva,
-    igual que la del limpio;
+    mismas ventanas (las de sus simulaciones de entrenamiento y de estimacion;
+    0 de calibracion);
+  * del entrenamiento se quitan las ventanas que mezclan normal y fallo (en
+    las simulaciones con fallo, las que terminan en las muestras 39 a 58 de
+    los ficheros de entrenamiento), igual que el brazo limpio, que las forma
+    tras descartar las muestras 1 a 20; la estimacion las conserva, igual que
+    la del limpio;
   * en el entrenamiento se toma una de cada --paso ventanas dentro de cada
     clase y simulacion, en orden temporal (como el paso del limpio);
   * el escalador es el mismo del limpio (normales de las simulaciones de
@@ -212,30 +216,34 @@ class Ventanas:
 
 def reparto_por_muestra(df_train: pd.DataFrame, escalador: Scaler, ids: dict, semilla: int,
                         paso: int) -> tuple[Ventanas, Ventanas, Ventanas, dict]:
-    """Brazo sucio del factor 3: ventanas ya formadas repartidas al azar (ver el modulo)."""
-    todas = Ventanas(df_train, escalador, "train", "evaluacion")
+    """Brazo sucio del factor 3: ventanas ya formadas repartidas al azar (ver el modulo).
+
+    La validacion es la del brazo limpio (por simulacion); solo se reparten al
+    azar las ventanas de las simulaciones de entrenamiento y estimacion.
+    """
+    va = Ventanas(df_train[df_train["simulationRun"].isin(ids["validacion"])], escalador,
+                  "train", "ajuste", paso=1)
+    sims = np.concatenate([ids["entrenamiento"], ids["estimacion"]])
+    todas = Ventanas(df_train[df_train["simulationRun"].isin(sims)], escalador, "train", "evaluacion")
     info = todas.info
     run = info["simulationRun"].to_numpy()
-    tamanos = tuple(int(np.isin(run, ids[k]).sum()) for k in ("entrenamiento", "validacion", "estimacion"))
+    tamanos = (int(np.isin(run, ids["entrenamiento"]).sum()), 0, int(np.isin(run, ids["estimacion"]).sum()))
     trayectoria = info[["faultNumber", "simulationRun"]].to_numpy()
     rs = ablation.split_by_sample(trayectoria, tamanos, semilla, block_length=1)
     # ventanas que mezclan normal y fallo: con fallo y empezando antes de la muestra 21
     mezcla = (info["faultNumber"].to_numpy() != 0) & (info["sample"].to_numpy() < INICIO["train"] + VENTANA)
-    m_tr = rs.fit & ~mezcla
-    pos = np.flatnonzero(m_tr)
+    pos = np.flatnonzero(rs.fit & ~mezcla)
     orden = np.lexsort((info["sample"].to_numpy()[pos], run[pos], info["faultNumber"].to_numpy()[pos]))
     pos = pos[orden]
     grupo = info.loc[pos, ["faultNumber", "simulationRun"]].to_numpy()
     nuevo = np.r_[True, (grupo[1:] != grupo[:-1]).any(axis=1)]
     rango = np.arange(pos.size) - np.maximum.accumulate(np.where(nuevo, np.arange(pos.size), 0))
-    elegidas = pos[rango % paso == 0]
     m_tr = np.zeros(len(todas), dtype=bool)
-    m_tr[elegidas] = True
-    m_va = rs.cal & ~mezcla
-    resumen = {"block_length": 1, "tamanos_limpio": tamanos, "ventanas_formadas": len(todas),
-               "mezcla_quitadas": {"entrenamiento": int((rs.fit & mezcla).sum()),
-                                   "validacion": int((rs.cal & mezcla).sum())}}
-    return todas.subconjunto(m_tr), todas.subconjunto(m_va), todas.subconjunto(rs.eval), resumen
+    m_tr[pos[rango % paso == 0]] = True
+    resumen = {"block_length": 1, "validacion": "por simulacion (la del brazo limpio)",
+               "tamanos_limpio": tamanos, "ventanas_formadas": len(todas),
+               "mezcla_quitadas_entrenamiento": int((rs.fit & mezcla).sum())}
+    return todas.subconjunto(m_tr), va, todas.subconjunto(rs.eval), resumen
 
 
 # ------------------------------------------------------------------- modelo
