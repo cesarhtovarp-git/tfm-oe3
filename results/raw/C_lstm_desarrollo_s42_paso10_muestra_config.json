@@ -1,6 +1,6 @@
 {
   "script": "oe3_lstm_diagnostico.py",
-  "fecha": "2026-12-08T23:33:05",
+  "fecha": "2026-12-12T14:25:40",
   "argumentos": {
     "modo": "desarrollo",
     "paso": 10,
@@ -67,33 +67,31 @@
     ]
   },
   "ventanas": {
-    "entrenamiento": 11353,
-    "validacion": 37225,
+    "entrenamiento": 11324,
+    "validacion": 37208,
     "estimacion": 38808,
     "prueba_indep": 169220
   },
   "puntuacion": "solo ventanas completas: normales desde la muestra 39; con fallo, tras el inicio (en entrenamiento, desde la 39; en prueba, desde la 161)",
   "tiempos_s": {
-    "carga": 5.241817900096066,
-    "ajuste": 355.3527009000536,
-    "inferencia_lote1_por_muestra_mediana": 0.0007268000044859946
+    "carga": 6.411169900093228,
+    "ajuste": 358.95702590001747,
+    "inferencia_lote1_por_muestra_mediana": 0.0007570000598207116
   },
-  "mejor_epoca": 32,
-  "epocas": 42,
+  "mejor_epoca": 28,
+  "epocas": 38,
   "verificacion_fallo3": null,
   "particion": "muestra",
   "reparto_por_muestra": {
     "block_length": 1,
+    "validacion": "por simulacion (la del brazo limpio)",
     "tamanos_limpio": [
       116424,
-      38808,
+      0,
       38808
     ],
-    "ventanas_formadas": 194040,
-    "mezcla_quitadas": {
-      "entrenamiento": 4810,
-      "validacion": 1583
-    }
+    "ventanas_formadas": 155232,
+    "mezcla_quitadas_entrenamiento": 4797
   },
   "versiones": {
     "python": "3.14.5",
