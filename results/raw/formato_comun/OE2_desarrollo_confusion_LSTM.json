@@ -3,10 +3,10 @@
   "fichero": "OE2_desarrollo_confusion_LSTM.csv",
   "modo": "desarrollo",
   "script": "oe3_lstm_diagnostico.py",
-  "fecha": "2026-12-16T11:46:36",
+  "fecha": "2026-12-16T12:15:14",
   "juntado_en": {
-    "commit": "7cd4bb5ee8a12b56b8ae9b208a8faab20b541045",
-    "cambios_sin_confirmar": false
+    "commit": "8b58bea3c47cab3b00e73c10644963bd59253e09",
+    "cambios_sin_confirmar": true
   },
   "partes": [
     {
@@ -19,7 +19,18 @@
         "reparto_por_muestra": 42
       },
       "fecha": "2026-12-16T11:46:12"
+    },
+    {
+      "fichero": "C_lstm_desarrollo_s42_paso10_muestra_confusion.csv",
+      "commit": "8b58bea3c47cab3b00e73c10644963bd59253e09",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 42,
+        "reparto_por_muestra": 42
+      },
+      "fecha": "2026-12-16T12:14:33"
     }
   ],
-  "matrices": 2
+  "matrices": 4
 }
