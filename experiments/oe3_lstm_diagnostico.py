@@ -55,6 +55,35 @@ Entrena la LSTM de Lyu et al. (2026) para diagnosticar las 21 clases de Rieth
   y la clase normal: su F1, la falsa alarma (normales predichas como un fallo)
   y los fallos tomados como normales.
 
+Adenda del diagnostico v6 (16/12) que aplica este script
+--------------------------------------------------------
+- Semillas (fila 1, B): el reparto 5/2/2 usa siempre 42 (data.split_runs con
+  seed=42, la registrada); la replica r inicializa la LSTM con 42 + r. El
+  reparto al azar del brazo por muestra usa tambien 42 + r (la aleatoriedad
+  propia de la replica). En desarrollo todo usa 42 y la replica se rotula 1.
+- Prueba independiente (fila 1, D): en todas las simulaciones de prueba,
+  tambien en las normales, se puntuan las muestras 161 a 960; la ventana usa
+  las previas como contexto. En la estimacion (ficheros de entrenamiento), las
+  normales se puntuan desde la muestra 39 (ventana completa).
+- Formato comun (fila 2, K): cada ejecucion escribe su matriz de confusion en
+  formato largo, C_lstm_<etiqueta>_confusion.csv, con las columnas replica,
+  metodo (LSTM), submuestreo (1), particion (b_por_simulacion o
+  a_por_muestra), conjunto (estimacion o prueba), eta (1.0 sin ruido),
+  clase_real, clase_predicha y n, las 441 celdas de cada matriz.
+  --juntar reune todas las de un modo en results/raw/OE2_<modo>_confusion_LSTM.csv
+  con su JSON de procedencia (commit, semillas y fecha).
+- Robustez (fila 2, J): con --robustez, en la particion por simulacion, se
+  predice la prueba con ruido para cada eta de la rejilla: ruido gaussiano en
+  las 960 muestras de cada simulacion de prueba, sigma_gamma = sqrt(eta - 1) *
+  sigma_s, sigma_s de cada variable con las normales de entrenamiento de la
+  replica (ddof = 1), sin escalar; semilla default_rng([42 + r, round(10 * eta)])
+  [POR CONFIRMAR con Pablo: default_rng no admite eta = 1.1; ver CLAVE_SEMILLA_ETA].
+  El ruido se genera sobre la tabla ordenada por faultNumber, simulationRun y
+  sample, con forma (filas, 52) y orden de columnas data.VAR_NAMES.
+- --medir-robustez: tras entrenar, mide cuanto tarda un nivel de eta en la
+  prueba (ruido, escalado, ventanas y prediccion) con 1 hilo y con todos, y lo
+  extrapola a 12 simulaciones x 91 niveles x 8 replicas.
+
 Modos
 -----
 desarrollo (por defecto)
@@ -78,8 +107,11 @@ Uso
     python oe3_lstm_diagnostico.py --paso 10                 (prueba de desarrollo)
     python oe3_lstm_diagnostico.py --paso 10 --epocas-max 2  (ensayo rapido: solo comprueba que corre)
     python oe3_lstm_diagnostico.py --paso 10 --particion muestra   (brazo sucio, desarrollo)
-    python oe3_lstm_diagnostico.py --modo confirmatorio --replica 1 --semilla <s> ^
-        --ids-prueba ids_prueba_diagnostico.csv --confirmo-lectura-confirmatoria
+    python oe3_lstm_diagnostico.py --paso 10 --medir-robustez          (coste de la robustez)
+    python oe3_lstm_diagnostico.py --juntar                             (formato comun de desarrollo)
+    python oe3_lstm_diagnostico.py --modo confirmatorio --replica 1 --robustez ^
+        --ids-prueba configs\\referencias\\Grupos_prueba_diagnostico_8x12_12dic.csv ^
+        --confirmo-lectura-confirmatoria
 
 Salidas, en results/raw (junto a este script):
     C_lstm_<etiqueta>_metricas.csv    una fila por conjunto (estimacion, prueba_indep)
@@ -132,6 +164,15 @@ HP_LSTM = {"unidades": 32, "capas": 3, "dropout": 0.066, "lr": 0.00196, "lote": 
 INICIO = {"train": data.FAULT_ONSET_TRAIN_RIETH, "test": data.FAULT_ONSET_TEST}  # 20 y 160
 FRACCIONES = (0.6, 0.2, 0.2)
 SEMILLA_POR_DEFECTO = 42           # protocolo.semilla del yaml
+SEMILLA_REPARTO = 42               # adenda v6, B: data.split_runs(9, ..., seed=42) en todas las replicas
+SEMILLA_MODELOS_BASE = 42          # adenda v6, B: la replica r usa 42 + r
+REJILLA_ETA = np.round(np.arange(10, 101) / 10, 1)   # 1.0, 1.1, ..., 10.0 (91 niveles, 15/12)
+CONFIRMATORIO_SIMS_PRUEBA = 12     # 8 grupos de 12 (adenda v6, B)
+
+
+def clave_semilla_eta(eta: float) -> int:
+    """[POR CONFIRMAR] default_rng([42 + r, eta]) no admite eta = 1.1: se usa round(10 * eta)."""
+    return int(round(10 * eta))
 IDS_DESARROLLO = 20                # simulaciones ya miradas (regla 3)
 IDS_PRUEBA_DESARROLLO = list(range(1, 11))
 BLOQUE_CONFIRMATORIO = {"primer_id": 421, "por_replica": 9, "replicas": 8}
@@ -183,7 +224,10 @@ class Ventanas:
                 # ventanas completas que terminan antes del inicio: solo operacion normal
                 locales = locales[muestras[locales] <= inicio]
             else:
-                puntuables = muestras >= 1 if clase == 0 else muestras > inicio
+                if split == "test" or clase != 0:
+                    puntuables = muestras > inicio   # prueba: 161 a 960 en todas (adenda v6, D)
+                else:
+                    puntuables = muestras >= 1       # estimacion: normales desde la 39
                 locales = locales[puntuables[locales]]
             bloques.append(X)
             finales.append(locales + desplazamiento)
@@ -428,7 +472,7 @@ def ids_confirmatorio(replica: int, semilla: int, ruta_ids_prueba: str) -> dict:
     if not 1 <= replica <= b["replicas"]:
         raise SystemExit(f"--replica va de 1 a {b['replicas']}")
     base = b["primer_id"] + b["por_replica"] * (replica - 1) - 1
-    tr, va, te = (base + p for p in data.split_runs(b["por_replica"], FRACCIONES, seed=semilla))
+    tr, va, te = (base + p for p in data.split_runs(b["por_replica"], FRACCIONES, seed=SEMILLA_REPARTO))
     tabla = pd.read_csv(ruta_ids_prueba)
     if not {"replica", "simulationRun"} <= set(tabla.columns):
         raise SystemExit("--ids-prueba necesita las columnas replica y simulationRun")
@@ -465,6 +509,97 @@ def imprimir_verificacion(v: dict) -> None:
     print("4) Recall por tramo (prueba independiente):")
     print(v["tramos"].round(3).to_string(index=False))
 
+# ------------------------------------------------------------- formato comun
+def confusion_larga(y: np.ndarray, yp: np.ndarray, replica: int, particion: str, conjunto: str,
+                    eta: float) -> pd.DataFrame:
+    """Matriz 21 x 21 en formato largo, con las 441 celdas (tambien las de n = 0)."""
+    cm = np.zeros((N_CLASES, N_CLASES), dtype=np.int64)
+    np.add.at(cm, (y.astype(int), yp.astype(int)), 1)
+    real, pred = np.meshgrid(CLASES, CLASES, indexing="ij")
+    return pd.DataFrame({"replica": int(replica), "metodo": "LSTM", "submuestreo": 1,
+                         "particion": particion, "conjunto": conjunto, "eta": float(eta),
+                         "clase_real": real.ravel(), "clase_predicha": pred.ravel(), "n": cm.ravel()})
+
+
+def sigma_normales(df_entrenamiento: pd.DataFrame) -> np.ndarray:
+    """sigma_s de cada variable con las normales de entrenamiento de la replica, sin escalar, ddof = 1."""
+    return data.values(df_entrenamiento[df_entrenamiento["faultNumber"] == 0]).std(axis=0, ddof=1)
+
+
+def con_ruido(df_prueba: pd.DataFrame, eta: float, sigma_s: np.ndarray, replica: int) -> pd.DataFrame:
+    """Prueba con ruido gaussiano en sus 960 muestras (adenda v6, fila 2, J)."""
+    df = df_prueba.sort_values(["faultNumber", "simulationRun", "sample"], kind="stable").reset_index(drop=True)
+    if eta == 1.0:
+        return df
+    rng = np.random.default_rng([SEMILLA_MODELOS_BASE + replica, clave_semilla_eta(eta)])
+    ruido = rng.standard_normal((len(df), data.N_VARS)) * (np.sqrt(eta - 1.0) * sigma_s)
+    df = df.copy()
+    df[data.VAR_NAMES] = data.values(df) + ruido
+    return df
+
+
+def git_commit(carpeta: Path) -> dict:
+    import subprocess
+    try:
+        h = subprocess.run(["git", "rev-parse", "HEAD"], cwd=carpeta, capture_output=True, text=True).stdout.strip()
+        sucio = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=carpeta,
+                                    capture_output=True, text=True).stdout.strip())
+        return {"commit": h or None, "cambios_sin_confirmar": sucio}
+    except OSError:
+        return {"commit": None, "cambios_sin_confirmar": None}
+
+
+def juntar(salida: Path, modo: str) -> None:
+    """Reune las matrices de un modo en OE2_<modo>_confusion_LSTM.csv con su JSON de procedencia."""
+    partes = sorted(salida.glob(f"C_lstm_{modo}_*_confusion.csv"))
+    if not partes:
+        raise SystemExit(f"No hay C_lstm_{modo}_*_confusion.csv en {salida}")
+    df = pd.concat([pd.read_csv(p) for p in partes], ignore_index=True)
+    clave = ["replica", "particion", "conjunto", "eta"]
+    if df.duplicated(clave + ["clase_real", "clase_predicha"]).any():
+        raise SystemExit("Hay matrices repetidas (misma replica, particion, conjunto y eta): revisa los ficheros")
+    assert (df.groupby(clave).size() == N_CLASES ** 2).all(), "alguna matriz no tiene 441 celdas"
+    df = df.sort_values(clave + ["clase_real", "clase_predicha"]).reset_index(drop=True)
+    destino = salida / f"OE2_{modo}_confusion_LSTM.csv"
+    df.to_csv(destino, index=False)
+    procedencias = []
+    for p in partes:
+        cfg = Path(str(p).replace("_confusion.csv", "_config.json"))
+        if cfg.exists():
+            c = json.loads(cfg.read_text(encoding="utf-8"))
+            procedencias.append({"fichero": p.name, "commit": c.get("git", {}).get("commit"),
+                                 "cambios_sin_confirmar": c.get("git", {}).get("cambios_sin_confirmar"),
+                                 "semillas": c.get("semillas"), "fecha": c.get("fecha")})
+    js = {"descripcion": "Formato comun (adenda v6, fila 2, K) de la LSTM", "fichero": destino.name,
+          "modo": modo, "script": Path(__file__).name, "fecha": datetime.now().isoformat(timespec="seconds"),
+          "juntado_en": git_commit(Path(__file__).resolve().parent), "partes": procedencias,
+          "matrices": int(len(df) // N_CLASES ** 2)}
+    destino.with_suffix(".json").write_text(json.dumps(js, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"{destino}: {js['matrices']} matrices de {len(partes)} ficheros")
+    print(df.groupby(clave)["n"].sum().to_string())
+
+
+def medir_robustez(torch, modelo, df_test, escalador, sigma_s, replica, n_sims_prueba) -> dict:
+    """Segundos de un nivel de eta (ruido, escalado, ventanas y prediccion), extrapolados al confirmatorio."""
+    res = {"gpu": bool(torch.cuda.is_available()), "sims_prueba_medidas": int(n_sims_prueba)}
+    hilos_orig = torch.get_num_threads()
+    for hilos in sorted({1, os.cpu_count() or 1}):
+        torch.set_num_threads(hilos)
+        tiempos = []
+        for eta in (2.0, 5.0, 10.0):
+            t0 = time.perf_counter()
+            pr = Ventanas(con_ruido(df_test, eta, sigma_s, replica), escalador, "test", "evaluacion")
+            predecir(torch, modelo, pr)
+            tiempos.append(time.perf_counter() - t0)
+        s_nivel = float(np.median(tiempos))
+        escala = CONFIRMATORIO_SIMS_PRUEBA / n_sims_prueba * len(REJILLA_ETA) * 8
+        res[f"hilos_{hilos}"] = {"s_por_nivel_medidos": tiempos, "s_por_nivel_mediana": s_nivel,
+                                 "ventanas_por_nivel": len(pr),
+                                 "h_total_91_niveles_8_replicas": s_nivel * escala / 3600}
+    torch.set_num_threads(hilos_orig)
+    return res
+
+
 # -------------------------------------------------------------------- main
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -487,8 +622,21 @@ def main(argv=None) -> None:
     p.add_argument("--verificar-fallo3", action="store_true",
                    help="(desarrollo) comprobaciones del F1 del fallo 3: tramo previo, confusion, "
                         "por simulacion y por tramo")
+    p.add_argument("--robustez", action="store_true",
+                   help="(particion simulacion) prueba con ruido en la rejilla de eta 1.0..10.0")
+    p.add_argument("--eta", type=float, nargs="+", default=None,
+                   help="niveles de eta para --robustez (por defecto los 91 de 1.0 a 10.0)")
+    p.add_argument("--medir-robustez", action="store_true",
+                   help="mide el tiempo de un nivel de eta y lo extrapola a 12 sims x 91 niveles x 8 replicas")
+    p.add_argument("--juntar", action="store_true",
+                   help="reune las matrices C_lstm_<modo>_*_confusion.csv en OE2_<modo>_confusion_LSTM.csv")
     p.add_argument("--salida", default=str(Path(__file__).resolve().parent / "results" / "raw"))
     a = p.parse_args(argv)
+    if a.juntar:
+        juntar(Path(a.salida), a.modo)
+        return
+    if a.robustez and a.particion != "simulacion":
+        raise SystemExit("--robustez es solo con la particion por simulacion (adenda v6, fila 2, J)")
 
     try:
         import torch
@@ -501,15 +649,23 @@ def main(argv=None) -> None:
             raise SystemExit("Modo confirmatorio: lee simulaciones confirmatorias. Ejecutalo solo con la "
                              "adenda registrada y la version etiquetada, y pasa "
                              "--confirmo-lectura-confirmatoria.")
-        if a.semilla is None or a.replica is None or a.ids_prueba is None:
-            raise SystemExit("Modo confirmatorio: hacen falta --replica, --semilla y --ids-prueba.")
+        if a.replica is None or a.ids_prueba is None:
+            raise SystemExit("Modo confirmatorio: hacen falta --replica y --ids-prueba.")
+        if a.semilla is not None:
+            raise SystemExit("Modo confirmatorio: la semilla no se elige; es 42 + replica (adenda v6, B).")
+        a.semilla = SEMILLA_MODELOS_BASE + a.replica
         if a.verificar_fallo3:
             raise SystemExit("--verificar-fallo3 es solo para desarrollo (simulaciones ya miradas).")
         ids = ids_confirmatorio(a.replica, a.semilla, a.ids_prueba)
+        if ids["prueba_indep"].size != CONFIRMATORIO_SIMS_PRUEBA:
+            raise SystemExit(f"La replica {a.replica} trae {ids['prueba_indep'].size} ids de prueba; "
+                             f"la adenda v6 fija {CONFIRMATORIO_SIMS_PRUEBA}.")
+        replica = a.replica
         etiqueta = f"confirmatorio_r{a.replica}_paso{a.paso}"
     else:
         a.semilla = SEMILLA_POR_DEFECTO if a.semilla is None else a.semilla
         ids = ids_desarrollo(a.semilla)
+        replica = 1
         etiqueta = f"desarrollo_s{a.semilla}_paso{a.paso}"
         vistos = set(range(1, IDS_DESARROLLO + 1))
         assert all(set(ids[k].tolist()) <= vistos for k in ids), "desarrollo fuera de los ids 1..20"
@@ -553,6 +709,27 @@ def main(argv=None) -> None:
         por_clase.append(pc)
         if a.guardar_predicciones:
             preds.append(conj.info.assign(conjunto=nombre, prediccion=yp))
+    nombre_particion = "b_por_simulacion" if a.particion == "simulacion" else "a_por_muestra"
+    confusiones = [confusion_larga(c.y, yps[n], replica, nombre_particion,
+                                   "estimacion" if n == "estimacion" else "prueba", 1.0)
+                   for n, c in (("estimacion", es), ("prueba_indep", pi))]
+    t_rob, coste_rob = None, None
+    if a.robustez:
+        sigma_s = sigma_normales(en(df_train, "entrenamiento"))
+        niveles = REJILLA_ETA if a.eta is None else np.round(np.array(a.eta, dtype=float), 1)
+        t2 = time.perf_counter()
+        for eta in niveles:
+            if eta == 1.0:
+                continue                      # eta = 1.0 ya esta (sin ruido)
+            pr = Ventanas(con_ruido(df_test, float(eta), sigma_s, replica), escalador, "test", "evaluacion")
+            confusiones.append(confusion_larga(pr.y, predecir(torch, modelo, pr), replica, nombre_particion,
+                                               "prueba", float(eta)))
+            print(f"  robustez eta = {eta:.1f} ({time.perf_counter() - t2:.0f} s)", flush=True)
+        t_rob = time.perf_counter() - t2
+    if a.medir_robustez:
+        coste_rob = medir_robustez(torch, modelo, df_test, escalador,
+                                   sigma_normales(en(df_train, "entrenamiento")), replica,
+                                   int(ids["prueba_indep"].size))
     res = pd.DataFrame(filas)
     opt = {f"optimismo_{m}": res.loc[0, m] - res.loc[1, m]
            for m in ("macro_f1", "macro_f1_sin_3_9_15", "macro_f1_solo_3_9_15")}
@@ -568,6 +745,7 @@ def main(argv=None) -> None:
     res.to_csv(f"{base}_metricas.csv", index=False)
     pd.concat(por_clase, ignore_index=True).to_csv(f"{base}_por_clase.csv", index=False)
     historia.to_csv(f"{base}_historia.csv", index=False)
+    pd.concat(confusiones, ignore_index=True).to_csv(f"{base}_confusion.csv", index=False)
     if preds:
         pd.concat(preds, ignore_index=True).to_csv(f"{base}_predicciones.csv.gz", index=False)
     verif, cfg_verif = None, None
@@ -599,6 +777,13 @@ def main(argv=None) -> None:
         "mejor_epoca": mejor_epoca, "epocas": len(historia),
         "verificacion_fallo3": cfg_verif,
         "particion": a.particion, "reparto_por_muestra": reparto,
+        "replica": replica, "git": git_commit(Path(__file__).resolve().parent),
+        "semillas": {"reparto": SEMILLA_REPARTO if a.modo == "confirmatorio" else a.semilla,
+                     "modelo": a.semilla, "reparto_por_muestra": a.semilla},
+        "robustez": {"niveles": None if not a.robustez else
+                     [float(x) for x in (REJILLA_ETA if a.eta is None else a.eta)],
+                     "segundos": t_rob, "semilla_ruido": "default_rng([42 + r, round(10 * eta)])"},
+        "coste_robustez": coste_rob,
         "versiones": {"python": sys.version.split()[0], "torch": torch.__version__,
                       "numpy": np.__version__, "pandas": pd.__version__,
                       "tfmfdd": getattr(tfmfdd, "__version__", "?")},
@@ -617,6 +802,14 @@ def main(argv=None) -> None:
           f"por epoca; ajuste {t_ajuste / 60:.1f} min; inferencia {inf * 1e3:.2f} ms por muestra (lote 1)")
     if verif is not None:
         imprimir_verificacion(verif)
+    if coste_rob is not None:
+        print(f"\nCoste de la robustez (GPU: {'si' if coste_rob['gpu'] else 'no'}; "
+              f"{platform.processor() or platform.machine()}, {os.cpu_count()} nucleos logicos):")
+        for k, v in coste_rob.items():
+            if k.startswith("hilos_"):
+                print(f"  {k.replace('_', ' ')}: {v['s_por_nivel_mediana']:.1f} s por nivel "
+                      f"({v['ventanas_por_nivel']} ventanas) -> {v['h_total_91_niveles_8_replicas']:.1f} h "
+                      f"para 12 sims x 91 niveles x 8 replicas")
     print(f"Guardado en {base}_*.csv")
 
 
