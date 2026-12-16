@@ -1,0 +1,142 @@
+{
+  "script": "oe3_lstm_diagnostico.py",
+  "fecha": "2026-12-16T11:46:12",
+  "argumentos": {
+    "modo": "desarrollo",
+    "paso": 10,
+    "particion": "simulacion",
+    "semilla": 42,
+    "replica": null,
+    "ids_prueba": null,
+    "confirmo_lectura_confirmatoria": false,
+    "datos": null,
+    "hilos": 1,
+    "epocas_max": 100,
+    "guardar_predicciones": false,
+    "verificar_fallo3": false,
+    "robustez": false,
+    "eta": null,
+    "medir_robustez": true,
+    "juntar": false,
+    "salida": "results\\raw\\formato_comun"
+  },
+  "hp_lstm": {
+    "unidades": 32,
+    "capas": 3,
+    "dropout": 0.066,
+    "lr": 0.00196,
+    "lote": 32,
+    "epocas_max": 100,
+    "paciencia": 10
+  },
+  "ventana": 39,
+  "ids": {
+    "entrenamiento": [
+      1,
+      4,
+      6,
+      7,
+      8,
+      10,
+      11,
+      13,
+      15,
+      16,
+      17,
+      20
+    ],
+    "validacion": [
+      3,
+      5,
+      12,
+      19
+    ],
+    "estimacion": [
+      2,
+      9,
+      14,
+      18
+    ],
+    "prueba_indep": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "ventanas": {
+    "entrenamiento": 11364,
+    "validacion": 37208,
+    "estimacion": 38808,
+    "prueba_indep": 168000
+  },
+  "puntuacion": "solo ventanas completas: normales desde la muestra 39; con fallo, tras el inicio (en entrenamiento, desde la 39; en prueba, desde la 161)",
+  "tiempos_s": {
+    "carga": 6.636722099967301,
+    "ajuste": 243.32082350016572,
+    "inferencia_lote1_por_muestra_mediana": 0.0008845499251037836
+  },
+  "mejor_epoca": 17,
+  "epocas": 27,
+  "verificacion_fallo3": null,
+  "particion": "simulacion",
+  "reparto_por_muestra": null,
+  "replica": 1,
+  "git": {
+    "commit": "7cd4bb5ee8a12b56b8ae9b208a8faab20b541045",
+    "cambios_sin_confirmar": false
+  },
+  "semillas": {
+    "reparto": 42,
+    "modelo": 42,
+    "reparto_por_muestra": 42
+  },
+  "robustez": {
+    "niveles": null,
+    "segundos": null,
+    "semilla_ruido": "default_rng([42 + r, round(10 * eta)])"
+  },
+  "coste_robustez": {
+    "gpu": false,
+    "sims_prueba_medidas": 10,
+    "hilos_1": {
+      "s_por_nivel_medidos": [
+        17.233727800194174,
+        17.252672999864444,
+        16.75266780005768
+      ],
+      "s_por_nivel_mediana": 17.233727800194174,
+      "ventanas_por_nivel": 168000,
+      "h_total_91_niveles_8_replicas": 4.182051279513786
+    },
+    "hilos_4": {
+      "s_por_nivel_medidos": [
+        11.878786700079218,
+        12.05745489988476,
+        12.209971899865195
+      ],
+      "s_por_nivel_mediana": 12.05745489988476,
+      "ventanas_por_nivel": 168000,
+      "h_total_91_niveles_8_replicas": 2.925942389038702
+    }
+  },
+  "versiones": {
+    "python": "3.14.5",
+    "torch": "2.14.1+cpu",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "tfmfdd": "0.4.0"
+  },
+  "maquina": {
+    "plataforma": "Windows-10-10.0.19045-SP0",
+    "procesador": "Intel64 Family 6 Model 61 Stepping 4, GenuineIntel",
+    "hilos_torch": 1,
+    "cpus": 4
+  }
+}

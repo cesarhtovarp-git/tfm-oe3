@@ -1,0 +1,25 @@
+{
+  "descripcion": "Formato comun (adenda v6, fila 2, K) de la LSTM",
+  "fichero": "OE2_desarrollo_confusion_LSTM.csv",
+  "modo": "desarrollo",
+  "script": "oe3_lstm_diagnostico.py",
+  "fecha": "2026-12-16T11:46:36",
+  "juntado_en": {
+    "commit": "7cd4bb5ee8a12b56b8ae9b208a8faab20b541045",
+    "cambios_sin_confirmar": false
+  },
+  "partes": [
+    {
+      "fichero": "C_lstm_desarrollo_s42_paso10_confusion.csv",
+      "commit": "7cd4bb5ee8a12b56b8ae9b208a8faab20b541045",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 42,
+        "reparto_por_muestra": 42
+      },
+      "fecha": "2026-12-16T11:46:12"
+    }
+  ],
+  "matrices": 2
+}
