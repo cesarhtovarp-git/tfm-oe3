@@ -1,0 +1,128 @@
+{
+  "script": "oe3_lstm_diagnostico.py",
+  "fecha": "2026-12-17T04:09:52",
+  "argumentos": {
+    "modo": "confirmatorio",
+    "paso": 10,
+    "particion": "muestra",
+    "semilla": 50,
+    "replica": 8,
+    "ids_prueba": "C:\\Users\\FTP\\tfm\\tfm-fdd-core-v051\\configs\\referencias\\Grupos_prueba_diagnostico_8x12_12dic.csv",
+    "confirmo_lectura_confirmatoria": true,
+    "datos": null,
+    "hilos": 1,
+    "epocas_max": 100,
+    "guardar_predicciones": false,
+    "verificar_fallo3": false,
+    "robustez": false,
+    "eta": null,
+    "medir_robustez": false,
+    "comprobar_ruido": false,
+    "comprobar_sigma": null,
+    "juntar": false,
+    "salida": "results\\raw\\confirmatorio"
+  },
+  "hp_lstm": {
+    "unidades": 32,
+    "capas": 3,
+    "dropout": 0.066,
+    "lr": 0.00196,
+    "lote": 32,
+    "epocas_max": 100,
+    "paciencia": 10
+  },
+  "ventana": 39,
+  "ids": {
+    "entrenamiento": [
+      484,
+      486,
+      487,
+      488,
+      491
+    ],
+    "validacion": [
+      485,
+      490
+    ],
+    "estimacion": [
+      489,
+      492
+    ],
+    "prueba_indep": [
+      412,
+      413,
+      414,
+      419,
+      422,
+      435,
+      441,
+      447,
+      453,
+      464,
+      466,
+      485
+    ]
+  },
+  "ventanas": {
+    "entrenamiento": 4709,
+    "validacion": 18604,
+    "estimacion": 19404,
+    "prueba_indep": 201600
+  },
+  "puntuacion": "solo ventanas completas: normales desde la muestra 39; con fallo, tras el inicio (en entrenamiento, desde la 39; en prueba, desde la 161)",
+  "tiempos_s": {
+    "carga": 4.938639699947089,
+    "ajuste": 133.70570589997806,
+    "inferencia_lote1_por_muestra_mediana": 0.0007372999098151922
+  },
+  "mejor_epoca": 24,
+  "epocas": 34,
+  "verificacion_fallo3": null,
+  "particion": "muestra",
+  "reparto_por_muestra": {
+    "block_length": 1,
+    "validacion": "por simulacion (la del brazo limpio)",
+    "tamanos_limpio": [
+      48510,
+      0,
+      19404
+    ],
+    "ventanas_formadas": 67914,
+    "mezcla_quitadas_entrenamiento": 2055
+  },
+  "replica": 8,
+  "git": {
+    "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+    "cambios_sin_confirmar": false
+  },
+  "semillas": {
+    "reparto": 42,
+    "modelo": 50,
+    "reparto_por_muestra": 50
+  },
+  "robustez": {
+    "niveles": null,
+    "segundos": null,
+    "ruido": {
+      "funcion": "robustness.noisy_versions",
+      "seed": 50,
+      "common_random_numbers": true,
+      "noise_type": "gaussian"
+    },
+    "sigma_s_suma": null
+  },
+  "coste_robustez": null,
+  "versiones": {
+    "python": "3.14.5",
+    "torch": "2.14.1+cpu",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "tfmfdd": "0.4.0"
+  },
+  "maquina": {
+    "plataforma": "Windows-10-10.0.19045-SP0",
+    "procesador": "Intel64 Family 6 Model 61 Stepping 4, GenuineIntel",
+    "hilos_torch": 1,
+    "cpus": 4
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "descripcion": "Formato comun (adenda del 2026-12-16, fila 2, K) de la LSTM",
+  "fichero": "OE2_confirmatorio_confusion_LSTM.csv",
+  "modo": "confirmatorio",
+  "script": "oe3_lstm_diagnostico.py",
+  "fecha": "2026-12-17T04:09:58",
+  "juntado_en": {
+    "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+    "cambios_sin_confirmar": false
+  },
+  "partes": [
+    {
+      "fichero": "C_lstm_confirmatorio_r1_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 43,
+        "reparto_por_muestra": 43
+      },
+      "fecha": "2026-12-16T23:28:08"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r1_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 43,
+        "reparto_por_muestra": 43
+      },
+      "fecha": "2026-12-16T23:31:40"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r2_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 44,
+        "reparto_por_muestra": 44
+      },
+      "fecha": "2026-12-17T00:11:31"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r2_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 44,
+        "reparto_por_muestra": 44
+      },
+      "fecha": "2026-12-17T00:13:32"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r3_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 45,
+        "reparto_por_muestra": 45
+      },
+      "fecha": "2026-12-17T00:49:14"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r3_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 45,
+        "reparto_por_muestra": 45
+      },
+      "fecha": "2026-12-17T00:53:00"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r4_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 46,
+        "reparto_por_muestra": 46
+      },
+      "fecha": "2026-12-17T01:30:17"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r4_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 46,
+        "reparto_por_muestra": 46
+      },
+      "fecha": "2026-12-17T01:33:34"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r5_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 47,
+        "reparto_por_muestra": 47
+      },
+      "fecha": "2026-12-17T02:06:42"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r5_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 47,
+        "reparto_por_muestra": 47
+      },
+      "fecha": "2026-12-17T02:11:27"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r6_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 48,
+        "reparto_por_muestra": 48
+      },
+      "fecha": "2026-12-17T02:46:58"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r6_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 48,
+        "reparto_por_muestra": 48
+      },
+      "fecha": "2026-12-17T02:51:26"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r7_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 49,
+        "reparto_por_muestra": 49
+      },
+      "fecha": "2026-12-17T03:26:37"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r7_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 49,
+        "reparto_por_muestra": 49
+      },
+      "fecha": "2026-12-17T03:30:01"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r8_paso10_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 50,
+        "reparto_por_muestra": 50
+      },
+      "fecha": "2026-12-17T04:07:05"
+    },
+    {
+      "fichero": "C_lstm_confirmatorio_r8_paso10_muestra_confusion.csv",
+      "commit": "b3a4b567c042bfa6a46edc6ea1503a64ba443823",
+      "cambios_sin_confirmar": false,
+      "semillas": {
+        "reparto": 42,
+        "modelo": 50,
+        "reparto_por_muestra": 50
+      },
+      "fecha": "2026-12-17T04:09:52"
+    }
+  ],
+  "matrices": 752
+}
