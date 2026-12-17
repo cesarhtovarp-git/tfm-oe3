@@ -55,7 +55,7 @@ Entrena la LSTM de Lyu et al. (2026) para diagnosticar las 21 clases de Rieth
   y la clase normal: su F1, la falsa alarma (normales predichas como un fallo)
   y los fallos tomados como normales.
 
-Adenda del diagnostico registrada el 16/12 (v8; commit 9e81770) que aplica este script
+Adenda del diagnostico registrada el 16/12 (v8; commit 9e81770, etiqueta v0.6) que aplica este script
 --------------------------------------------------------
 - Semillas (fila 1, B): el reparto 5/2/2 usa siempre 42 (data.split_runs con
   seed=42, la registrada); la replica r (1 a 8) usa 42 + r (43 a 50) para
@@ -75,11 +75,15 @@ Adenda del diagnostico registrada el 16/12 (v8; commit 9e81770) que aplica este 
 - Robustez (fila 2, J): con --robustez, en la particion por simulacion, se
   predice la prueba con ruido para cada eta de la rejilla 1.0, 1.1, ..., 10.0:
   robustness.noisy_versions(noise_type="gaussian", seed=42 + r, n_repeats=1,
-  variables="all", common_random_numbers=True) sobre la tabla completa de
-  prueba de la replica (sus 12 ids x 21 clases, muestras 1 a 960), ordenada
-  por faultNumber, simulationRun y sample, en unidades fisicas y con las 52
-  columnas en el orden de data.VAR_NAMES; despues se escala y se puntuan las
-  muestras 161 a 960 con las 960 como contexto. sigma_s: desviacion tipica
+  variables="all", common_random_numbers=True, groups=[faultNumber,
+  simulationRun]) sobre la tabla completa de prueba de la replica (sus 12 ids
+  x 21 clases, muestras 1 a 960 en orden temporal), en unidades fisicas, antes
+  de escalar y con las 52 columnas en el orden de data.VAR_NAMES (registrado el
+  2026-12-16): con groups, cada simulacion recibe el mismo ruido en los cuatro
+  metodos aunque cada uno ordene la tabla a su manera. Despues se escala y se
+  puntuan las muestras 161 a 960 con las 960 como contexto. --comprobar-ruido
+  da las tres cifras de control de Pablo (X = 0, sigma_s = 1, seed = 43,
+  groups = (1, 402), eta = 2.0). sigma_s: desviacion tipica
   (ddof = 1) de cada variable con las 5 simulaciones normales de entrenamiento
   de la replica, sus 500 muestras, sin submuestreo y sin escalar (acordado con
   Jonathan el 16/12).
@@ -167,10 +171,10 @@ HP_LSTM = {"unidades": 32, "capas": 3, "dropout": 0.066, "lr": 0.00196, "lote": 
 INICIO = {"train": data.FAULT_ONSET_TRAIN_RIETH, "test": data.FAULT_ONSET_TEST}  # 20 y 160
 FRACCIONES = (0.6, 0.2, 0.2)
 SEMILLA_POR_DEFECTO = 42           # protocolo.semilla del yaml
-SEMILLA_REPARTO = 42               # adenda v6, B: data.split_runs(9, ..., seed=42) en todas las replicas
-SEMILLA_MODELOS_BASE = 42          # adenda v6, B: la replica r usa 42 + r
-REJILLA_ETA = np.round(np.arange(10, 101) / 10, 1)   # 1.0, 1.1, ..., 10.0 (91 niveles, 15/12)
-CONFIRMATORIO_SIMS_PRUEBA = 12     # 8 grupos de 12 (adenda v6, B)
+SEMILLA_REPARTO = 42               # adenda (2026-12-16), fila 1, B: data.split_runs(9, ..., seed=42) en todas las replicas
+SEMILLA_MODELOS_BASE = 42          # adenda (2026-12-16), fila 1, B: la replica r usa 42 + r
+REJILLA_ETA = np.round(np.arange(10, 101) / 10, 1)   # 1.0, 1.1, ..., 10.0 (91 niveles, fila 2, J)
+CONFIRMATORIO_SIMS_PRUEBA = 12     # 8 grupos de 12 (fila 1, B)
 
 
 TIPO_RUIDO = "gaussian"
@@ -226,7 +230,7 @@ class Ventanas:
                 locales = locales[muestras[locales] <= inicio]
             else:
                 if split == "test" or clase != 0:
-                    puntuables = muestras > inicio   # prueba: 161 a 960 en todas (adenda v6, D)
+                    puntuables = muestras > inicio   # prueba: 161 a 960 en todas (adenda del 2026-12-16, fila 1, D)
                 else:
                     puntuables = muestras >= 1       # estimacion: normales desde la 39
                 locales = locales[puntuables[locales]]
@@ -538,7 +542,8 @@ def versiones_con_ruido(df_prueba: pd.DataFrame, niveles, sigma_s: np.ndarray, r
     X = data.values(df)
     gen = robustness.noisy_versions(X, list(niveles), sigma_s, noise_type=TIPO_RUIDO,
                                     seed=SEMILLA_MODELOS_BASE + replica, n_repeats=1, variables="all",
-                                    common_random_numbers=True)
+                                    common_random_numbers=True,
+                                    groups=df[["faultNumber", "simulationRun"]].to_numpy())
     for _i, eta, _r, Xn in gen:
         dn = df.copy()
         dn[data.VAR_NAMES] = Xn
@@ -578,7 +583,7 @@ def juntar(salida: Path, modo: str) -> None:
             procedencias.append({"fichero": p.name, "commit": c.get("git", {}).get("commit"),
                                  "cambios_sin_confirmar": c.get("git", {}).get("cambios_sin_confirmar"),
                                  "semillas": c.get("semillas"), "fecha": c.get("fecha")})
-    js = {"descripcion": "Formato comun (adenda v6, fila 2, K) de la LSTM", "fichero": destino.name,
+    js = {"descripcion": "Formato comun (adenda del 2026-12-16, fila 2, K) de la LSTM", "fichero": destino.name,
           "modo": modo, "script": Path(__file__).name, "fecha": datetime.now().isoformat(timespec="seconds"),
           "juntado_en": estado_git, "partes": procedencias,
           "matrices": int(len(df) // N_CLASES ** 2)}
@@ -642,6 +647,8 @@ def main(argv=None) -> None:
                    help="niveles de eta para --robustez (por defecto los 91 de 1.0 a 10.0)")
     p.add_argument("--medir-robustez", action="store_true",
                    help="mide el tiempo de un nivel de eta y lo extrapola a 12 sims x 91 niveles x 8 replicas")
+    p.add_argument("--comprobar-ruido", action="store_true",
+                   help="imprime las tres cifras de control del ruido (adenda del 2026-12-16) y termina")
     p.add_argument("--comprobar-sigma", type=int, nargs="+", metavar="ID",
                    help="imprime la suma de las 52 sigma_s (ddof = 1) de esas simulaciones de train_fault00 y termina")
     p.add_argument("--juntar", action="store_true",
@@ -651,13 +658,23 @@ def main(argv=None) -> None:
     if a.juntar:
         juntar(Path(a.salida), a.modo)
         return
+    if a.comprobar_ruido:
+        X0 = np.zeros((960, data.N_VARS))
+        grupos = np.tile([1, 402], (960, 1))
+        for _i, eta, _r, Xn in robustness.noisy_versions(X0, [1.0, 2.0], np.ones(data.N_VARS), noise_type=TIPO_RUIDO,
+                                                         seed=43, n_repeats=1, variables="all",
+                                                         common_random_numbers=True, groups=grupos):
+            if eta == 2.0:
+                print(f"suma = {Xn.sum()!r}\nsuma de cuadrados = {(Xn ** 2).sum()!r}\nvalor [160, 0] = {Xn[160, 0]!r}")
+                print("Esperado: 165.46390949232074, 50356.575149445656 y 0.7893012266006789")
+        return
     if a.comprobar_sigma:
         df0 = data.load_rieth(0, "train", runs=[int(i) for i in a.comprobar_sigma], root=a.datos)
         sig = sigma_normales(df0)
         print(f"train_fault00, ids {a.comprobar_sigma}: {len(df0)} filas; suma de las 52 sigma_s = {sig.sum():.7f}")
         return
     if a.robustez and a.particion != "simulacion":
-        raise SystemExit("--robustez es solo con la particion por simulacion (adenda v6, fila 2, J)")
+        raise SystemExit("--robustez es solo con la particion por simulacion (adenda del 2026-12-16, fila 2, J)")
 
     try:
         import torch
@@ -673,14 +690,14 @@ def main(argv=None) -> None:
         if a.replica is None or a.ids_prueba is None:
             raise SystemExit("Modo confirmatorio: hacen falta --replica y --ids-prueba.")
         if a.semilla is not None:
-            raise SystemExit("Modo confirmatorio: la semilla no se elige; es 42 + replica (adenda v6, B).")
+            raise SystemExit("Modo confirmatorio: la semilla no se elige; es 42 + replica (adenda del 2026-12-16, fila 1, B).")
         a.semilla = SEMILLA_MODELOS_BASE + a.replica
         if a.verificar_fallo3:
             raise SystemExit("--verificar-fallo3 es solo para desarrollo (simulaciones ya miradas).")
         ids = ids_confirmatorio(a.replica, a.semilla, a.ids_prueba)
         if ids["prueba_indep"].size != CONFIRMATORIO_SIMS_PRUEBA:
             raise SystemExit(f"La replica {a.replica} trae {ids['prueba_indep'].size} ids de prueba; "
-                             f"la adenda v6 fija {CONFIRMATORIO_SIMS_PRUEBA}.")
+                             f"la adenda del 2026-12-16 fija {CONFIRMATORIO_SIMS_PRUEBA}.")
         replica = a.replica
         etiqueta = f"confirmatorio_r{a.replica}_paso{a.paso}"
     else:
