@@ -55,12 +55,12 @@ Entrena la LSTM de Lyu et al. (2026) para diagnosticar las 21 clases de Rieth
   y la clase normal: su F1, la falsa alarma (normales predichas como un fallo)
   y los fallos tomados como normales.
 
-Adenda del diagnostico v6 (16/12) que aplica este script
+Adenda del diagnostico registrada el 16/12 (v8; commit 9e81770) que aplica este script
 --------------------------------------------------------
 - Semillas (fila 1, B): el reparto 5/2/2 usa siempre 42 (data.split_runs con
-  seed=42, la registrada); la replica r inicializa la LSTM con 42 + r. El
-  reparto al azar del brazo por muestra usa tambien 42 + r (la aleatoriedad
-  propia de la replica). En desarrollo todo usa 42 y la replica se rotula 1.
+  seed=42, la registrada); la replica r (1 a 8) usa 42 + r (43 a 50) para
+  inicializar la LSTM, para el reparto al azar del brazo por muestra y para el
+  ruido. En desarrollo todo usa 42 y la replica se rotula 1.
 - Prueba independiente (fila 1, D): en todas las simulaciones de prueba,
   tambien en las normales, se puntuan las muestras 161 a 960; la ventana usa
   las previas como contexto. En la estimacion (ficheros de entrenamiento), las
@@ -73,13 +73,16 @@ Adenda del diagnostico v6 (16/12) que aplica este script
   --juntar reune todas las de un modo en results/raw/OE2_<modo>_confusion_LSTM.csv
   con su JSON de procedencia (commit, semillas y fecha).
 - Robustez (fila 2, J): con --robustez, en la particion por simulacion, se
-  predice la prueba con ruido para cada eta de la rejilla: ruido gaussiano en
-  las 960 muestras de cada simulacion de prueba, sigma_gamma = sqrt(eta - 1) *
-  sigma_s, sigma_s de cada variable con las normales de entrenamiento de la
-  replica (ddof = 1), sin escalar; semilla default_rng([42 + r, round(10 * eta)])
-  [POR CONFIRMAR con Pablo: default_rng no admite eta = 1.1; ver CLAVE_SEMILLA_ETA].
-  El ruido se genera sobre la tabla ordenada por faultNumber, simulationRun y
-  sample, con forma (filas, 52) y orden de columnas data.VAR_NAMES.
+  predice la prueba con ruido para cada eta de la rejilla 1.0, 1.1, ..., 10.0:
+  robustness.noisy_versions(noise_type="gaussian", seed=42 + r, n_repeats=1,
+  variables="all", common_random_numbers=True) sobre la tabla completa de
+  prueba de la replica (sus 12 ids x 21 clases, muestras 1 a 960), ordenada
+  por faultNumber, simulationRun y sample, en unidades fisicas y con las 52
+  columnas en el orden de data.VAR_NAMES; despues se escala y se puntuan las
+  muestras 161 a 960 con las 960 como contexto. sigma_s: desviacion tipica
+  (ddof = 1) de cada variable con las 5 simulaciones normales de entrenamiento
+  de la replica, sus 500 muestras, sin submuestreo y sin escalar (acordado con
+  Jonathan el 16/12).
 - --medir-robustez: tras entrenar, mide cuanto tarda un nivel de eta en la
   prueba (ruido, escalado, ventanas y prediccion) con 1 hilo y con todos, y lo
   extrapola a 12 simulaciones x 91 niveles x 8 replicas.
@@ -152,7 +155,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from tfmfdd import ablation, data, metrics
+from tfmfdd import ablation, data, metrics, robustness
 from tfmfdd.preprocessing import Scaler
 
 # --------------------------------------------------------------- configuracion
@@ -170,9 +173,7 @@ REJILLA_ETA = np.round(np.arange(10, 101) / 10, 1)   # 1.0, 1.1, ..., 10.0 (91 n
 CONFIRMATORIO_SIMS_PRUEBA = 12     # 8 grupos de 12 (adenda v6, B)
 
 
-def clave_semilla_eta(eta: float) -> int:
-    """[POR CONFIRMAR] default_rng([42 + r, eta]) no admite eta = 1.1: se usa round(10 * eta)."""
-    return int(round(10 * eta))
+TIPO_RUIDO = "gaussian"
 IDS_DESARROLLO = 20                # simulaciones ya miradas (regla 3)
 IDS_PRUEBA_DESARROLLO = list(range(1, 11))
 BLOQUE_CONFIRMATORIO = {"primer_id": 421, "por_replica": 9, "replicas": 8}
@@ -473,7 +474,7 @@ def ids_confirmatorio(replica: int, semilla: int, ruta_ids_prueba: str) -> dict:
         raise SystemExit(f"--replica va de 1 a {b['replicas']}")
     base = b["primer_id"] + b["por_replica"] * (replica - 1) - 1
     tr, va, te = (base + p for p in data.split_runs(b["por_replica"], FRACCIONES, seed=SEMILLA_REPARTO))
-    tabla = pd.read_csv(ruta_ids_prueba)
+    tabla = pd.read_csv(ruta_ids_prueba, comment="#")
     if not {"replica", "simulationRun"} <= set(tabla.columns):
         raise SystemExit("--ids-prueba necesita las columnas replica y simulationRun")
     indep = np.sort(tabla.loc[tabla["replica"] == replica, "simulationRun"].to_numpy(np.int64))
@@ -526,16 +527,22 @@ def sigma_normales(df_entrenamiento: pd.DataFrame) -> np.ndarray:
     return data.values(df_entrenamiento[df_entrenamiento["faultNumber"] == 0]).std(axis=0, ddof=1)
 
 
-def con_ruido(df_prueba: pd.DataFrame, eta: float, sigma_s: np.ndarray, replica: int) -> pd.DataFrame:
-    """Prueba con ruido gaussiano en sus 960 muestras (adenda v6, fila 2, J)."""
-    df = df_prueba.sort_values(["faultNumber", "simulationRun", "sample"], kind="stable").reset_index(drop=True)
-    if eta == 1.0:
-        return df
-    rng = np.random.default_rng([SEMILLA_MODELOS_BASE + replica, clave_semilla_eta(eta)])
-    ruido = rng.standard_normal((len(df), data.N_VARS)) * (np.sqrt(eta - 1.0) * sigma_s)
-    df = df.copy()
-    df[data.VAR_NAMES] = data.values(df) + ruido
-    return df
+def prueba_ordenada(df_prueba: pd.DataFrame) -> pd.DataFrame:
+    """La tabla de prueba en el orden comun del ruido (adenda, fila 2, J)."""
+    return df_prueba.sort_values(["faultNumber", "simulationRun", "sample"], kind="stable").reset_index(drop=True)
+
+
+def versiones_con_ruido(df_prueba: pd.DataFrame, niveles, sigma_s: np.ndarray, replica: int):
+    """(eta, tabla con ruido) para cada nivel, con robustness.noisy_versions y numeros aleatorios comunes."""
+    df = prueba_ordenada(df_prueba)
+    X = data.values(df)
+    gen = robustness.noisy_versions(X, list(niveles), sigma_s, noise_type=TIPO_RUIDO,
+                                    seed=SEMILLA_MODELOS_BASE + replica, n_repeats=1, variables="all",
+                                    common_random_numbers=True)
+    for _i, eta, _r, Xn in gen:
+        dn = df.copy()
+        dn[data.VAR_NAMES] = Xn
+        yield round(float(eta), 1), dn
 
 
 def git_commit(carpeta: Path) -> dict:
@@ -560,6 +567,7 @@ def juntar(salida: Path, modo: str) -> None:
         raise SystemExit("Hay matrices repetidas (misma replica, particion, conjunto y eta): revisa los ficheros")
     assert (df.groupby(clave).size() == N_CLASES ** 2).all(), "alguna matriz no tiene 441 celdas"
     df = df.sort_values(clave + ["clase_real", "clase_predicha"]).reset_index(drop=True)
+    estado_git = git_commit(Path(__file__).resolve().parent)   # antes de escribir nada
     destino = salida / f"OE2_{modo}_confusion_LSTM.csv"
     df.to_csv(destino, index=False)
     procedencias = []
@@ -572,7 +580,7 @@ def juntar(salida: Path, modo: str) -> None:
                                  "semillas": c.get("semillas"), "fecha": c.get("fecha")})
     js = {"descripcion": "Formato comun (adenda v6, fila 2, K) de la LSTM", "fichero": destino.name,
           "modo": modo, "script": Path(__file__).name, "fecha": datetime.now().isoformat(timespec="seconds"),
-          "juntado_en": git_commit(Path(__file__).resolve().parent), "partes": procedencias,
+          "juntado_en": estado_git, "partes": procedencias,
           "matrices": int(len(df) // N_CLASES ** 2)}
     destino.with_suffix(".json").write_text(json.dumps(js, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"{destino}: {js['matrices']} matrices de {len(partes)} ficheros")
@@ -586,9 +594,15 @@ def medir_robustez(torch, modelo, df_test, escalador, sigma_s, replica, n_sims_p
     for hilos in sorted({1, os.cpu_count() or 1}):
         torch.set_num_threads(hilos)
         tiempos = []
-        for eta in (2.0, 5.0, 10.0):
+        gen = versiones_con_ruido(df_test, (1.0, 2.0, 5.0, 10.0), sigma_s, replica)
+        next(gen)                                         # eta = 1.0, sin ruido
+        while True:
             t0 = time.perf_counter()
-            pr = Ventanas(con_ruido(df_test, eta, sigma_s, replica), escalador, "test", "evaluacion")
+            try:
+                _eta, dn = next(gen)
+            except StopIteration:
+                break
+            pr = Ventanas(dn, escalador, "test", "evaluacion")
             predecir(torch, modelo, pr)
             tiempos.append(time.perf_counter() - t0)
         s_nivel = float(np.median(tiempos))
@@ -628,12 +642,19 @@ def main(argv=None) -> None:
                    help="niveles de eta para --robustez (por defecto los 91 de 1.0 a 10.0)")
     p.add_argument("--medir-robustez", action="store_true",
                    help="mide el tiempo de un nivel de eta y lo extrapola a 12 sims x 91 niveles x 8 replicas")
+    p.add_argument("--comprobar-sigma", type=int, nargs="+", metavar="ID",
+                   help="imprime la suma de las 52 sigma_s (ddof = 1) de esas simulaciones de train_fault00 y termina")
     p.add_argument("--juntar", action="store_true",
                    help="reune las matrices C_lstm_<modo>_*_confusion.csv en OE2_<modo>_confusion_LSTM.csv")
     p.add_argument("--salida", default=str(Path(__file__).resolve().parent / "results" / "raw"))
     a = p.parse_args(argv)
     if a.juntar:
         juntar(Path(a.salida), a.modo)
+        return
+    if a.comprobar_sigma:
+        df0 = data.load_rieth(0, "train", runs=[int(i) for i in a.comprobar_sigma], root=a.datos)
+        sig = sigma_normales(df0)
+        print(f"train_fault00, ids {a.comprobar_sigma}: {len(df0)} filas; suma de las 52 sigma_s = {sig.sum():.7f}")
         return
     if a.robustez and a.particion != "simulacion":
         raise SystemExit("--robustez es solo con la particion por simulacion (adenda v6, fila 2, J)")
@@ -717,13 +738,15 @@ def main(argv=None) -> None:
     if a.robustez:
         sigma_s = sigma_normales(en(df_train, "entrenamiento"))
         niveles = REJILLA_ETA if a.eta is None else np.round(np.array(a.eta, dtype=float), 1)
+        if niveles[0] != 1.0:
+            raise SystemExit("La rejilla de eta tiene que empezar en 1.0 (noisy_versions)")
         t2 = time.perf_counter()
-        for eta in niveles:
+        for eta, dn in versiones_con_ruido(df_test, niveles, sigma_s, replica):
             if eta == 1.0:
                 continue                      # eta = 1.0 ya esta (sin ruido)
-            pr = Ventanas(con_ruido(df_test, float(eta), sigma_s, replica), escalador, "test", "evaluacion")
+            pr = Ventanas(dn, escalador, "test", "evaluacion")
             confusiones.append(confusion_larga(pr.y, predecir(torch, modelo, pr), replica, nombre_particion,
-                                               "prueba", float(eta)))
+                                               "prueba", eta))
             print(f"  robustez eta = {eta:.1f} ({time.perf_counter() - t2:.0f} s)", flush=True)
         t_rob = time.perf_counter() - t2
     if a.medir_robustez:
@@ -782,7 +805,10 @@ def main(argv=None) -> None:
                      "modelo": a.semilla, "reparto_por_muestra": a.semilla},
         "robustez": {"niveles": None if not a.robustez else
                      [float(x) for x in (REJILLA_ETA if a.eta is None else a.eta)],
-                     "segundos": t_rob, "semilla_ruido": "default_rng([42 + r, round(10 * eta)])"},
+                     "segundos": t_rob, "ruido": {"funcion": "robustness.noisy_versions", "seed": SEMILLA_MODELOS_BASE + replica,
+                                                    "common_random_numbers": True, "noise_type": TIPO_RUIDO},
+                     "sigma_s_suma": None if not (a.robustez or a.medir_robustez) else
+                     float(sigma_normales(en(df_train, "entrenamiento")).sum())},
         "coste_robustez": coste_rob,
         "versiones": {"python": sys.version.split()[0], "torch": torch.__version__,
                       "numpy": np.__version__, "pandas": pd.__version__,
